@@ -1,34 +1,236 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Digital Pet Game</title>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Pet Game</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="root">
+    <p role="status">Loading the Digital Pet Game…</p>
+  </div>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400..900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 
-        <link rel="stylesheet" href="styles.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.development.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.development.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.5/babel.min.js"></script>
-    <script
-      data-plugins="transform-modules-umd"
-      type="text/babel"
-      src="index.tsx"
-    ></script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script
-      data-plugins="transform-modules-umd"
-      type="text/babel"
-      data-presets="react"
-      data-type="module"
-    >
-      import { PetGame } from './index.tsx';
-      ReactDOM.createRoot(document.getElementById('root')).render(<PetGame />);
-    </script>
-  </body>
+  <script>
+    if (!window.React || !window.ReactDOM) {
+      document.getElementById("root").textContent =
+        "The game could not load React. Please refresh the page.";
+    } else {
+      startDigitalPetGame();
+    }
+
+    function startDigitalPetGame() {
+      const { createElement: h, useEffect, useState } = React;
+
+      const PetAction = Object.freeze({
+        EAT: "Eat",
+        PLAY: "Play",
+        SLEEP: "Sleep",
+      });
+
+      const PetMood = Object.freeze({
+        HAPPY: "Happy",
+        EXCITED: "Excited",
+        CONTENT: "Content",
+        SAD: "Sad",
+        TIRED: "Tired",
+        SICK: "Sick",
+        HUNGRY: "Hungry",
+      });
+
+      const moodEmoji = {
+        [PetMood.HAPPY]: "🐱",
+        [PetMood.EXCITED]: "😻",
+        [PetMood.CONTENT]: "😸",
+        [PetMood.SAD]: "😿",
+        [PetMood.TIRED]: "😴",
+        [PetMood.SICK]: "🤒",
+        [PetMood.HUNGRY]: "🥺",
+      };
+
+      const initialStats = {
+        hunger: 0,
+        energy: 100,
+        happiness: 100,
+      };
+
+      const actionChanges = {
+        [PetAction.EAT]: { hunger: -25, energy: 10, happiness: 0 },
+        [PetAction.PLAY]: { hunger: 0, energy: -20, happiness: 15 },
+        [PetAction.SLEEP]: { hunger: 10, energy: 25, happiness: 0 },
+      };
+
+      const idleChanges = {
+        hunger: 5,
+        energy: 5,
+        happiness: -5,
+      };
+
+      function clamp(value) {
+        return Math.min(100, Math.max(0, value));
+      }
+
+      function updateStats(stats, change) {
+        return {
+          hunger: clamp(stats.hunger + change.hunger),
+          energy: clamp(stats.energy + change.energy),
+          happiness: clamp(stats.happiness + change.happiness),
+        };
+      }
+
+      function getMood({ hunger, energy, happiness }) {
+        if (hunger > 70) return PetMood.HUNGRY;
+        if (energy < 30) return PetMood.TIRED;
+        if (happiness < 30) return PetMood.SAD;
+        if (happiness > 80 && energy > 70) return PetMood.EXCITED;
+        if (happiness > 60) return PetMood.HAPPY;
+        return PetMood.CONTENT;
+      }
+
+      function Stat({ label, value, reverseColor = false }) {
+        const wellBeing = reverseColor ? 100 - value : value;
+        const color = wellBeing >= 70 ? "high" : wellBeing >= 40 ? "medium" : "low";
+
+        return h(
+          "div",
+          { className: "stat stat-bar" },
+          h(
+            "div",
+            { className: "stat-header" },
+            h("span", { className: "stat-name" }, label),
+            h("span", { className: "stat-value" }, value)
+          ),
+          h(
+            "div",
+            { className: "stat-progress", "aria-hidden": true },
+            h("div", {
+              className: "stat-fill " + color,
+              style: { width: value + "%" },
+            })
+          )
+        );
+      }
+
+      function PetGame() {
+        const [petName, setPetName] = useState("");
+        const [stats, setStats] = useState(initialStats);
+        const [nameError, setNameError] = useState("");
+
+        useEffect(() => {
+          if (!petName) return;
+
+          const timer = setInterval(() => {
+            setStats((previous) => updateStats(previous, idleChanges));
+          }, 10000);
+
+          return () => clearInterval(timer);
+        }, [petName]);
+
+        function startGame(event) {
+          event.preventDefault();
+
+          const formData = new FormData(event.currentTarget);
+          const name = String(formData.get("pet-name") ?? "").trim();
+
+          if (!name) {
+            setNameError("Please enter a name for your pet.");
+            return;
+          }
+
+          setNameError("");
+          setPetName(name);
+        }
+
+        function careForPet(action) {
+          setStats((previous) => updateStats(previous, actionChanges[action]));
+        }
+
+        const heading = h("header", null, h("h1", null, "Digital Pet Game"));
+
+        if (!petName) {
+          return h(
+            "main",
+            null,
+            heading,
+            h(
+              "section",
+              { className: "base-container info-panel" },
+              h(
+                "form",
+                { className: "start-questions", onSubmit: startGame },
+                h(
+                  "label",
+                  { htmlFor: "pet-name" },
+                  "What would you like to name your pet?"
+                ),
+                h("input", {
+                  id: "pet-name",
+                  name: "pet-name",
+                  type: "text",
+                  placeholder: "e.g. Mochi",
+                  autoComplete: "off",
+                  required: true,
+                  "aria-describedby": nameError ? "name-error" : undefined,
+                  onInput: () => setNameError(""),
+                }),
+                nameError &&
+                  h("p", { id: "name-error", role: "alert" }, nameError),
+                h(
+                  "button",
+                  { id: "set-name-btn", type: "submit" },
+                  "Start Game"
+                )
+              )
+            )
+          );
+        }
+
+        const mood = getMood(stats);
+
+        const actionButtons = Object.values(PetAction).map((action) =>
+          h(
+            "button",
+            {
+              key: action,
+              id: action.toLowerCase() + "-action",
+              className: "pet-button",
+              type: "button",
+              onClick: () => careForPet(action),
+            },
+            action
+          )
+        );
+
+        return h(
+          "main",
+          null,
+          heading,
+          h(
+            "section",
+            {
+              className: "base-container game-container",
+              "aria-label": "Your pet",
+            },
+            h("div", { className: "pet-sprite", "aria-hidden": true }, moodEmoji[mood]),
+            h("h2", { className: "pet-name" }, petName),
+            h("p", { "aria-live": "polite" }, "Mood: " + mood),
+            h("div", { className: "pet-buttons" }, actionButtons)
+          ),
+          h(
+            "section",
+            { className: "stats-grid", "aria-label": "Pet stats" },
+            h(Stat, { label: "Hunger", value: stats.hunger, reverseColor: true }),
+            h(Stat, { label: "Energy", value: stats.energy }),
+            h(Stat, { label: "Happiness", value: stats.happiness })
+          )
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(h(PetGame));
+    }
+  </script>
+</body>
 </html>
