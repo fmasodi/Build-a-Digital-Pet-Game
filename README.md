@@ -4,8 +4,18 @@ I built this virtual pet game for freeCodeCamp’s **Build a Digital Pet Game** 
 
 **[Play the live game](https://fmasodi.github.io/Build-a-Digital-Pet-Game/)**
 
+## How to play
+
+1. Enter your pet’s name and click **Start Game**.
+2. Click **Eat** to lower hunger and restore energy.
+3. Click **Play** to increase happiness while using energy.
+4. Click **Sleep** to restore energy while increasing hunger.
+
+Hunger, energy, and happiness change over time. Your pet’s emoji changes with its mood, so you can see how it’s doing at a glance.
+
 ## Source code
 
 - [Game component and logic](index.tsx)
 - [Page setup](index.html)
 - [Styles](styles.css)
+
