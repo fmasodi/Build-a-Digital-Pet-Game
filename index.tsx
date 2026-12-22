@@ -50,8 +50,6 @@ const idleChanges: PetStats = {
   happiness: -5,
 };
 
-const idleIntervalMs = 10_000;
-
 function clamp(value: number): number {
   return Math.min(100, Math.max(0, value));
 }
@@ -89,7 +87,6 @@ function Stat({ label, value, reverseColor = false }: StatProps) {
         <span className="stat-name">{label}</span>
         <span className="stat-value">{value}</span>
       </div>
-
       <div className="stat-progress" aria-hidden="true">
         <div
           className={`stat-fill ${color}`}
@@ -110,7 +107,7 @@ export const PetGame = () => {
 
     const timer = setInterval(() => {
       setStats((previous) => updateStats(previous, idleChanges));
-    }, idleIntervalMs);
+    }, 10_000);
 
     return () => clearInterval(timer);
   }, [petName]);
@@ -171,7 +168,6 @@ export const PetGame = () => {
             <div className="pet-sprite" aria-hidden="true">
               {moodEmoji[mood]}
             </div>
-
             <h2 className="pet-name">{petName}</h2>
             <p aria-live="polite">Mood: {mood}</p>
 
@@ -184,7 +180,6 @@ export const PetGame = () => {
               >
                 Eat
               </button>
-
               <button
                 id="play-action"
                 className="pet-button"
@@ -193,7 +188,6 @@ export const PetGame = () => {
               >
                 Play
               </button>
-
               <button
                 id="sleep-action"
                 className="pet-button"
